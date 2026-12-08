@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alibuda School｜AI 數學錯題整理與講義生成器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap');
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+    }
+
+    .handout-paper {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 16mm 20mm;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #111827;
+      line-height: 1.7;
+    }
+
+    .handout-title {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    /* 列印 PDF 專用樣式 */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .handout-paper {
+        box-shadow: none !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+        padding: 14mm 18mm !important;
+        margin: 0 !important;
+        page-break-after: always;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <header class="no-print bg-slate-900 text-white px-6 py-4 shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="bg-indigo-500 text-white font-bold px-2.5 py-1 rounded text-sm">Alibuda School</span>
+        <h1 class="text-lg font-bold tracking-wide">AI 數學錯題整理與講義生成器（含解題示意圖）</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="toggleApiModal()" class="text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition">
+          🔑 API Key 設定
+        </button>
+        <button onclick="exportData()" class="text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition">
+          💾 備份題庫
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <section class="no-print lg:col-span-5 space-y-6">
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+          <span>📸</span> 新增錯題與分類
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">考試範圍（可手動輸入或選取）</label>
+            <input type="text" id="inputScope" list="scopeList" placeholder="例：八上 2-2 根式運算"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <datalist id="scopeList">
+              <option value="八上 2-2 根式運算"></option>
+              <option value="八上 2-3 畢氏定理"></option>
+              <option value="八上 3-1 提公因式與乘法公式作因式分解"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">核心知識點</label>
+            <input type="text" id="inputTopic" placeholder="例：畢氏定理空間應用"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">題目出處（選填）</label>
+          <input type="text" id="inputSource" placeholder="例：段考精選 / 課本題"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">拍照上傳題目（支援手機相機直接拍攝）</label>
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-indigo-400 transition cursor-pointer relative"
+               onclick="document.getElementById('imageInput').click()">
+            <input type="file" id="imageInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
+            <div id="uploadPlaceholder" class="space-y-1">
+              <p class="text-sm font-medium text-indigo-600">點擊拍照或選擇題目圖片</p>
+              <p class="text-xs text-slate-400">支援 JPG、PNG，AI 將自動辨識圖中數學式</p>
+            </div>
+            <div id="imagePreviewBox" class="hidden relative">
+              <img id="imagePreview" src="" alt="題目預覽" class="max-h-44 mx-auto rounded-lg object-contain" />
+              <button type="button" onclick="clearImage(event)"
+                class="mt-2 text-xs bg-rose-100 text-rose-700 px-2.5 py-1 rounded hover:bg-rose-200">
+                移除圖片
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">或直接輸入 / 補充題目文字</label>
+          <textarea id="inputQuestion" rows="3" placeholder="可貼上題目文字，例如：一個長方體中空木盒內部長、寬、高分別是 6√3、6、9，把一根長 20 的筆直塑膠棒放進去，塑膠棒露出木盒外至少多長？"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+
+        <button id="solveBtn" onclick="solveProblem()"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2">
+          <span>✨ 開始詳細逐步解題 ＋ 繪製示意圖 ＋ 2 題類似題</span>
+        </button>
+        <p id="statusMsg" class="text-xs text-center text-slate-500 hidden"></p>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+            <span>🗂️</span> 錯題紀錄本 (<span id="recordCount">0</span>)
+          </h2>
+          <select id="filterScope" onchange="renderHistory()"
+            class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:outline-none">
+            <option value="ALL">全部考試範圍</option>
+          </select>
+        </div>
+
+        <div id="historyList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+      </div>
+
+    </section>
+
+    <section class="lg:col-span-7 print-container space-y-4">
+      <div class="no-print flex flex-wrap items-center justify-between bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 gap-3">
+        <div class="text-sm text-slate-600">
+          <span class="font-bold text-slate-800">講義版面預覽</span>（可直接點擊講義文字微調編輯）
+        </div>
+        <button onclick="downloadPDF()"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+          <span>📄 一鍵下載詳解講義 PDF</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto pb-6">
+        <div id="handoutSheet" class="handout-paper">
+          <div>
+            <div class="text-center border-b-2 border-slate-800 pb-3 mb-4">
+              <h1 class="handout-title text-2xl font-bold tracking-widest text-slate-900">數學錯題整理</h1>
+              <p class="text-sm font-semibold text-slate-700 mt-1">Alibuda School 製</p>
+            </div>
+
+            <div class="space-y-1.5 text-base mb-5 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+              <div class="flex flex-wrap gap-2">
+                <span class="font-bold text-slate-900">範圍：</span>
+                <span id="docScope" contenteditable="true" class="outline-none">八上 2-3 畢氏定理</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="font-bold text-slate-900">知識點：</span>
+                <span id="docTopic" contenteditable="true" class="outline-none">長方體空間對角線與應用</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="font-bold text-slate-900">出處：</span>
+                <span id="docSource" contenteditable="true" class="outline-none">段考精選題庫</span>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="font-bold text-base text-slate-900 mb-1">題目：</div>
+              <div id="docQuestion" contenteditable="true" class="text-base pl-2 outline-none">
+                一個長方體中空木盒內部長、寬、高分別是 $6\sqrt{3}$、$6$、$9$，把一根長 $20$ 的筆直塑膠棒放進去，塑膠棒露出木盒外至少多長？
+              </div>
+            </div>
+
+            <!-- 解法與示意圖區 -->
+            <div class="mb-5">
+              <div class="font-bold text-base text-slate-900 mb-1">解法：</div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div id="docSolution" contenteditable="true" class="md:col-span-7 text-sm space-y-2 outline-none">
+                  <p>要想讓塑膠棒露出木盒外「至少」多長，代表木盒內部要塞進「最長」的一段！</p>
+                  <p>長方體內部能容納的最長距離，就是連接最遠兩點的<b>空間對角線</b> $D$。</p>
+                  <p><b>Step 1：先求底面對角線 $d$</b></p>
+                  <p>底面的長 $6\sqrt{3}$、寬 $6$：</p>
+                  <p>$$d = \sqrt{(6\sqrt{3})^2 + 6^2} = \sqrt{108 + 36} = \sqrt{144} = 12$$</p>
+                  <p><b>Step 2：再求立體空間對角線 $D$</b></p>
+                  <p>利用底面對角線 $d=12$ 與高 $9$：</p>
+                  <p>$$D = \sqrt{12^2 + 9^2} = \sqrt{144 + 81} = \sqrt{225} = 15$$</p>
+                  <p><b>Step 3：計算露出長度</b></p>
+                  <p>塑膠棒長 $20$，盒內裝了 $15$，露出部分：</p>
+                  <p>$$20 - 15 = 5$$</p>
+                  <p class="font-bold text-right pt-1">Ans: $5_\#$</p>
+                </div>
+                <!-- 示意圖放置區 -->
+                <div class="md:col-span-5 bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-col items-center justify-center">
+                  <div class="text-xs font-bold text-slate-600 mb-1 flex items-center gap-1">📐 解題示意圖</div>
+                  <div id="docDiagram" class="w-full max-w-[240px]">
+                    <svg viewBox="0 0 240 240" class="w-full h-auto">
+                      <rect width="240" height="240" fill="#f8fafc"/>
+                      <!-- 虛線與底面對角線 -->
+                      <polygon points="40,160 160,160 190,120 70,120" fill="none" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
+                      <line x1="40" y1="160" x2="190" y2="120" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,3"/>
+                      <text x="110" y="152" font-size="10" fill="#2563eb" font-weight="bold">d = 12</text>
+                      <!-- 長方體線條 -->
+                      <polygon points="40,80 160,80 160,160 40,160" fill="none" stroke="#334155" stroke-width="1.5"/>
+                      <polygon points="160,80 190,40 190,120 160,160" fill="none" stroke="#334155" stroke-width="1.5"/>
+                      <polygon points="40,80 70,40 190,40 160,80" fill="none" stroke="#334155" stroke-width="1.5"/>
+                      <line x1="70" y1="40" x2="70" y2="120" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
+                      <!-- 塑膠棒 -->
+                      <line x1="40" y1="160" x2="190" y2="40" stroke="#ea580c" stroke-width="2.5"/>
+                      <line x1="190" y1="40" x2="210" y2="24" stroke="#16a34a" stroke-dasharray="2,2" stroke-width="2.5"/>
+                      <circle cx="210" cy="24" r="2.5" fill="#16a34a"/>
+                      <!-- 空間對角線標記 -->
+                      <text x="100" y="85" font-size="11" fill="#ea580c" font-weight="bold" transform="rotate(-38 100 85)">D = 15</text>
+                      <!-- 標註 -->
+                      <text x="90" y="175" font-size="9" fill="#475569">長 6√3</text>
+                      <text x="180" y="145" font-size="9" fill="#475569">寬 6</text>
+                      <text x="175" y="85" font-size="9" fill="#475569">高 9</text>
+                      <text x="155" y="22" font-size="9" fill="#16a34a" font-weight="bold">露出 = 20 - 15 = 5</text>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 兩題類似題區 -->
+            <div class="border-t-2 border-dashed border-slate-400 pt-3 mt-3">
+              <div class="font-bold text-base text-slate-900 mb-1.5">類題演練（精熟練習）：</div>
+              <div id="docSimilar" contenteditable="true" class="space-y-3 text-sm pl-2 outline-none">
+                <div>
+                  <p><span class="font-bold">例題 1：</span>一個長方體紙盒內部長、寬、高分別是 $12$、$3$、$4$，現要放入一根長 $15$ 的細吸管，吸管露出紙盒外的長度至少為多少？</p>
+                  <p class="text-xs text-slate-600 mt-0.5">參考答案：$2$</p>
+                </div>
+                <div>
+                  <p><span class="font-bold">例題 2：</span>一間教室長 $12$ 公尺、寬 $9$ 公尺、高 $8$ 公尺，現有一隻壁虎從地板某個角落爬行到對角線最頂端的角落，若牠不走牆壁表面、而是從天花板對角拉一條繩子直接攀爬，此直線繩長為多少公尺？</p>
+                  <p class="text-xs text-slate-600 mt-0.5">參考答案：$17$ 公尺</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center text-xs text-slate-500 border-t border-slate-300 pt-2 mt-5 tracking-widest">
+            版權所有 翻印必究
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="apiModal" class="no-print hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg text-slate-900">設定 Google Gemini API Key</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        本工具完全在您的瀏覽器本地運行，金鑰僅儲存在您的裝置 <code>localStorage</code> 中，不會上傳至任何第三方伺服器。
+      </p>
+      <input type="password" id="apiKeyInput" placeholder="請貼上 AIzaSy 開頭的 API Key"
+        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="toggleApiModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 text-sm bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentImageBase64 = null;
+    let currentImageMime = null;
+    let records = JSON.parse(localStorage.getItem('alibuda_math_records') || '[]');
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('apiKeyInput').value = localStorage.getItem('gemini_api_key') || '';
+      updateScopeDropdowns();
+      renderHistory();
+    });
+
+    function toggleApiModal() {
+      document.getElementById('apiModal').classList.toggle('hidden');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem('gemini_api_key', key);
+      toggleApiModal();
+      alert('API Key 已儲存！');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      currentImageMime = file.type;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        currentImageBase64 = dataUrl.split(',')[1];
+        document.getElementById('imagePreview').src = dataUrl;
+        document.getElementById('uploadPlaceholder').classList.add('hidden');
+        document.getElementById('imagePreviewBox').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage(e) {
+      e.stopPropagation();
+      currentImageBase64 = null;
+      currentImageMime = null;
+      document.getElementById('imageInput').value = '';
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+      document.getElementById('imagePreviewBox').classList.add('hidden');
+    }
+
+    async function solveProblem() {
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) {
+        toggleApiModal();
+        return;
+      }
+
+      const scope = document.getElementById('inputScope').value.trim() || '未分類範圍';
+      const topic = document.getElementById('inputTopic').value.trim();
+      const source = document.getElementById('inputSource').value.trim() || '自訂錯題';
+      const questionText = document.getElementById('inputQuestion').value.trim();
+
+      if (!currentImageBase64 && !questionText) {
+        alert('請先拍照上傳題目，或輸入題目文字！');
+        return;
+      }
+
+      const btn = document.getElementById('solveBtn');
+      const status = document.getElementById('statusMsg');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      status.classList.remove('hidden');
+      status.textContent = '⏳ AI 老師正在讀取題目、撰寫詳解、繪製示意圖並設計兩題類似題...';
+
+      const systemPrompt = `你是一位台灣國中/高中數學名師，正在為「Alibuda School 數學錯題整理」編寫講義。
+請根據使用者提供的題目（圖片或文字），回傳嚴格的 JSON 格式（不要包含 markdown 程式碼區塊標記），欄位如下：
+{
+  "detected_topic": "若使用者未填寫知識點，請自動歸納此題核心知識點（例如：根式分母有理化、長方體空間對角線應用）",
+  "question_latex": "完整題目內容，所有數學符號與算式務必使用標準 LaTeX（行內用 $...$，獨立算式用 $$...$$）",
+  "solution_steps": [
+    "步驟1文字與算式說明（語氣親切、白話、直擊解題痛點）",
+    "步驟2推導過程...",
+    "結論與答案"
+  ],
+  "final_answer": "最終答案（僅寫答案本體，例如：5 或 -1+5\\sqrt{2}）",
+  "svg_diagram": "請繪製一個精準、乾淨的解題幾何示意圖 SVG（純 SVG 程式碼，不含 markdown 區塊，viewBox='0 0 240 240'，背景無色或白，包含題目中的圖形、輔助線、邊長標記與箭頭標註，使用中文字體與清晰對比色如藍、紅、綠、灰。寬高設定為 100% 響應式。確保 SVG 標籤完整閉合且合規）",
+  "similar_problems": [
+    {
+      "question": "類似題1題目（難度與觀念與原題高度一致，使用 $...$）",
+      "answer": "類似題1簡答（使用 $...$）"
+    },
+    {
+      "question": "類似題2題目（稍微變化條件的進階類題，使用 $...$）",
+      "answer": "類似題2簡答（使用 $...$）"
+    }
+  ]
+}`;
+
+      const parts = [{ text: `${systemPrompt}\n\n使用者補充題目文字：${questionText || '請直接辨識圖片中的數學題目'}` }];
+      if (currentImageBase64) {
+        parts.push({
+          inlineData: {
+            mimeType: currentImageMime,
+            data: currentImageBase64
+          }
+        });
+      }
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'API 請求失敗');
+
+        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        rawText = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        const parsed = JSON.parse(rawText);
+
+        const newRecord = {
+          id: Date.now(),
+          date: new Date().toLocaleDateString('zh-TW'),
+          scope: scope,
+          topic: topic || parsed.detected_topic || '綜合應用',
+          source: source,
+          question: parsed.question_latex,
+          steps: parsed.solution_steps || [],
+          answer: parsed.final_answer || '',
+          svg: parsed.svg_diagram || '',
+          similar: parsed.similar_problems || []
+        };
+
+        records.unshift(newRecord);
+        localStorage.setItem('alibuda_math_records', JSON.stringify(records));
+
+        applyRecordToHandout(newRecord);
+        updateScopeDropdowns();
+        renderHistory();
+
+        status.textContent = '✅ 解析與示意圖繪製完成！已套用至右側講義並存入錯題本。';
+      } catch (err) {
+        console.error(err);
+        status.textContent = `❌ 發生錯誤：${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    function applyRecordToHandout(rec) {
+      document.getElementById('docScope').textContent = rec.scope;
+      document.getElementById('docTopic').textContent = rec.topic;
+      document.getElementById('docSource').textContent = rec.source;
+      document.getElementById('docQuestion').innerHTML = rec.question;
+
+      const stepsHtml = rec.steps.map(s => `<p>${s}</p>`).join('') +
+        `<p class="font-bold text-right pt-1">Ans: ${rec.answer}$_\\#$</p>`;
+      document.getElementById('docSolution').innerHTML = stepsHtml;
+
+      // 插入 SVG 圖表
+      const diagContainer = document.getElementById('docDiagram');
+      if (rec.svg) {
+        diagContainer.innerHTML = rec.svg;
+      } else {
+        diagContainer.innerHTML = `<div class="text-xs text-slate-400 py-6">（無示意圖）</div>`;
+      }
+
+      const simHtml = rec.similar.map((item, idx) => `
+        <div>
+          <p><span class="font-bold">例題 ${idx + 1}：</span>${item.question}</p>
+          <p class="text-xs text-slate-600 mt-0.5">參考答案：${item.answer}</p>
+        </div>
+      `).join('');
+      document.getElementById('docSimilar').innerHTML = simHtml;
+
+      if (window.MathJax) {
+        MathJax.typesetPromise([document.getElementById('handoutSheet')]);
+      }
+    }
+
+    function updateScopeDropdowns() {
+      const scopes = [...new Set(records.map(r => r.scope))];
+      const filterSelect = document.getElementById('filterScope');
+      const datalist = document.getElementById('scopeList');
+
+      filterSelect.innerHTML = '<option value="ALL">全部考試範圍</option>' +
+        scopes.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      const existingOptions = Array.from(datalist.options).map(o => o.value);
+      scopes.forEach(s => {
+        if (!existingOptions.includes(s)) {
+          const opt = document.createElement('option');
+          opt.value = s;
+          datalist.appendChild(opt);
+        }
+      });
+    }
+
+    function renderHistory() {
+      const filter = document.getElementById('filterScope').value;
+      const listEl = document.getElementById('historyList');
+      const filtered = filter === 'ALL' ? records : records.filter(r => r.scope === filter);
+
+      document.getElementById('recordCount').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">目前尚無錯題紀錄，快拍照上傳第一題吧！</p>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(rec => `
+        <div class="border border-slate-200 rounded-xl p-3 hover:border-indigo-400 transition bg-slate-50/60">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">${rec.scope}</span>
+            <span class="text-[11px] text-slate-400">${rec.date}</span>
+          </div>
+          <p class="text-xs font-semibold text-slate-700 mb-1">知識點：${rec.topic}</p>
+          <p class="text-xs text-slate-600 line-clamp-2 mb-2">${rec.question}</p>
+          <div class="flex items-center justify-end gap-2">
+            <button onclick="loadRecord(${rec.id})" class="text-xs bg-white border border-slate-300 hover:bg-indigo-50 hover:text-indigo-600 px-2.5 py-1 rounded-lg font-medium">
+              載入講義
+            </button>
+            <button onclick="deleteRecord(${rec.id})" class="text-xs text-rose-500 hover:underline px-1.5 py-1">
+              刪除
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.MathJax) {
+        MathJax.typesetPromise([listEl]);
+      }
+    }
+
+    function loadRecord(id) {
+      const target = records.find(r => r.id === id);
+      if (target) applyRecordToHandout(target);
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('確定要刪除這筆錯題紀錄嗎？')) return;
+      records = records.filter(r => r.id !== id);
+      localStorage.setItem('alibuda_math_records', JSON.stringify(records));
+      updateScopeDropdowns();
+      renderHistory();
+    }
+
+    function downloadPDF() {
+      const scope = document.getElementById('docScope').textContent.trim();
+      const topic = document.getElementById('docTopic').textContent.trim();
+      const oldTitle = document.title;
+      document.title = `${scope}_${topic}_錯題整理`;
+      window.print();
+      document.title = oldTitle;
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Alibuda_數學錯題庫_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
