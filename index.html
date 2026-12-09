@@ -83,7 +83,6 @@
 </head>
 <body class="text-slate-800">
 
-  <!-- 頂部導覽列 -->
   <header class="no-print bg-slate-900 text-white px-6 py-3.5 shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -114,7 +113,7 @@
           <span>📸</span> 新增必考難題與範圍分類
         </h2>
 
-        <!-- 學制、年級、考別下拉式選單 -->
+        <!-- 學制、年級、段考／期中期末下拉式選單 -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
           <div class="text-xs font-bold text-slate-700">考試範圍分類（下拉選取）</div>
           <div class="grid grid-cols-3 gap-2">
@@ -137,7 +136,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">段考／定期考</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">考別／段考</label>
               <select id="selectExam"
                 class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <option value="第一次段考">第一次段考</option>
@@ -149,7 +148,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">單元或章節補充（選填）</label>
-            <input type="text" id="inputChapter" placeholder="例：2-2 根式運算、2-3 畢氏定理、圓面積與扇形"
+            <input type="text" id="inputChapter" placeholder="例：2-2 根式運算、2-3 畢氏定理、圓與扇形"
               class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
         </div>
@@ -198,7 +197,7 @@
           class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2">
           <span>✨ 逐步解題 ＋ 繪製示意圖 ＋ 生成 2 題類似題</span>
         </button>
-        <p id="statusMsg" class="text-xs text-center text-slate-500 hidden"></p>
+        <p id="statusMsg" class="text-xs text-center text-slate-500 hidden break-words"></p>
       </div>
 
       <!-- 必考難題紀錄本 -->
@@ -358,19 +357,17 @@
             顯示
           </button>
         </div>
-        <p id="apiTestResult" class="text-xs mt-1.5 hidden"></p>
+        <p id="apiTestResult" class="text-xs mt-1.5 hidden break-words"></p>
       </div>
 
       <div class="flex items-center justify-between pt-2 border-t border-slate-100">
         <button type="button" onclick="clearApiKey()" class="text-xs text-rose-600 hover:underline">
           清除金鑰
         </button>
-        <div class="flex gap-2">
-          <button type="button" onclick="testAndSaveApiKey()" id="testKeyBtn"
-            class="px-4 py-2 text-sm bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition">
-            儲存並測試連線
-          </button>
-        </div>
+        <button type="button" onclick="testAndSaveApiKey()" id="testKeyBtn"
+          class="px-4 py-2 text-sm bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition">
+          儲存並測試連線
+        </button>
       </div>
     </div>
   </div>
@@ -391,7 +388,6 @@
       renderHistory();
     });
 
-    // 依學制（國小 / 國中 / 高中）動態切換年級與定期考選項
     function handleLevelChange() {
       const level = document.getElementById('selectLevel').value;
       const gradeSel = document.getElementById('selectGrade');
@@ -482,6 +478,53 @@
       resEl.classList.remove('hidden');
     }
 
+    function ensureNotHtml(text, statusCode) {
+      const trimmed = (text || '').trim();
+      if (/^<!DOCTYPE\s+html/i.test(trimmed) || /^<html[\s>]/i.test(trimmed)) {
+        const preview = trimmed.slice(0, 90).replace(/\s+/g, ' ');
+        throw new Error(`收到 HTML 網頁而非 JSON（HTTP ${statusCode}）：${preview}`);
+      }
+      return trimmed;
+    }
+
+    function parseJsonSafe(rawText) {
+      const trimmed = ensureNotHtml(rawText, '200');
+      let cleaned = trimmed
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+      }
+      return JSON.parse(cleaned);
+    }
+
+    function sanitizeSvg(rawSvg) {
+      if (!rawSvg || typeof rawSvg !== 'string') return '';
+      let cleaned = rawSvg
+        .replace(/```[a-z]*\s*/gi, '')
+        .replace(/```/g, '')
+        .replace(/\\n/g, ' ')
+        .trim();
+
+      const startIdx = cleaned.search(/<svg\b/i);
+      const endIdx = cleaned.search(/<\/svg>/i);
+      if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return '';
+
+      let svgTag = cleaned.slice(startIdx, endIdx + 6);
+      if (!/xmlns=/i.test(svgTag)) {
+        svgTag = svgTag.replace(/<svg\b/i, '<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)"');
+      }
+      if (!/viewBox=/i.test(svgTag)) {
+        svgTag = svgTag.replace(/<svg\b/i, '<svg viewBox="0 0 240 240"');
+      }
+      return svgTag;
+    }
+
     async function testAndSaveApiKey() {
       const key = document.getElementById('apiKeyInput').value.trim();
       const resEl = document.getElementById('apiTestResult');
@@ -501,7 +544,7 @@
       resEl.classList.remove('hidden');
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(key)}`;
+        const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){MODEL_NAME}:generateContent?key=${encodeURIComponent(key)}`;
         const r = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -509,8 +552,9 @@
             contents: [{ parts: [{ text: '回覆 OK' }] }]
           })
         });
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error?.message || '金鑰無效或權限不足');
+        const respText = ensureNotHtml(await r.text(), r.status);
+        const d = JSON.parse(respText);
+        if (!r.ok) throw new Error(d.error?.message || `金鑰無效或權限不足（HTTP ${r.status}）`);
 
         localStorage.setItem('gemini_api_key', key);
         updateApiStatusBadge(key);
@@ -548,43 +592,6 @@
       document.getElementById('imageInput').value = '';
       document.getElementById('uploadPlaceholder').classList.remove('hidden');
       document.getElementById('imagePreviewBox').classList.add('hidden');
-    }
-
-    // 更強健的 SVG 清理與補全，避免重畫時解析失敗
-    function sanitizeSvg(rawSvg) {
-      if (!rawSvg || typeof rawSvg !== 'string') return '';
-      let cleaned = rawSvg
-        .replace(/```[a-z]*\s*/gi, '')
-        .replace(/```/g, '')
-        .replace(/\\n/g, ' ')
-        .trim();
-
-      const startIdx = cleaned.search(/<svg\b/i);
-      const endIdx = cleaned.search(/<\/svg>/i);
-      if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return '';
-
-      let svgTag = cleaned.slice(startIdx, endIdx + 6);
-      if (!/xmlns=/i.test(svgTag)) {
-        svgTag = svgTag.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
-      }
-      if (!/viewBox=/i.test(svgTag)) {
-        svgTag = svgTag.replace(/<svg\b/i, '<svg viewBox="0 0 240 240"');
-      }
-      return svgTag;
-    }
-
-    function parseJsonSafe(rawText) {
-      let cleaned = (rawText || '')
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-      const firstBrace = cleaned.indexOf('{');
-      const lastBrace = cleaned.lastIndexOf('}');
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
-      }
-      return JSON.parse(cleaned);
     }
 
     async function solveProblem() {
@@ -656,8 +663,9 @@
           })
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || 'API 請求失敗');
+        const respText = ensureNotHtml(await res.text(), res.status);
+        const data = JSON.parse(respText);
+        if (!res.ok) throw new Error(data.error?.message || `API 請求失敗（HTTP ${res.status}）`);
 
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = parseJsonSafe(rawText);
@@ -692,7 +700,6 @@
       }
     }
 
-    // 修正版：強制 JSON 結構化回傳重畫 SVG 示意圖
     async function regenerateDiagram() {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) {
@@ -714,10 +721,10 @@
       btn.textContent = '📐 重畫中...';
 
       try {
-        const prompt = `你是一位專業的數學教材插畫師。請針對以下數學題目與解法，重新繪製一張更清晰、文字不重疊、比例正確的解題示意圖（幾何圖形、線段圖、數線或立體圖）。
-請回傳嚴格的 JSON 格式，欄位如下：
+        const prompt = `你是一位專業的數學教材插畫師。請針對以下數學題目與解法，重新繪製一張更清晰、文字不重疊、比例正確的解題示意圖。
+請回傳嚴格的 JSON 格式：
 {
-  "svg_diagram": "完整的 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg> 程式碼，必須包含完整的開始與結束標籤，使用高對比色（如 #2563eb 藍色輔助線、#ea580c 橘色重點線、#16a34a 綠色標註），字體大小約 10px~12px 且位置清楚不重疊。"
+  "svg_diagram": "完整的 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg> 程式碼，必須包含完整的開始與結束標籤，使用高對比色，字體大小約 10px~12px 且位置清楚不重疊。"
 }
 
 題目：${qText}
@@ -733,8 +740,9 @@
           })
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || 'API 連線失敗');
+        const respText = ensureNotHtml(await res.text(), res.status);
+        const data = JSON.parse(respText);
+        if (!res.ok) throw new Error(data.error?.message || `API 連線失敗（HTTP ${res.status}）`);
 
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = parseJsonSafe(rawText);
