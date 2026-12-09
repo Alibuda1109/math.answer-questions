@@ -114,7 +114,7 @@
           <span>📸</span> 新增必考難題與範圍分類
         </h2>
 
-        <!-- 學制、年級、段考下拉式選單 -->
+        <!-- 學制、年級、考別下拉式選單 -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
           <div class="text-xs font-bold text-slate-700">考試範圍分類（下拉選取）</div>
           <div class="grid grid-cols-3 gap-2">
@@ -122,7 +122,8 @@
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">學制</label>
               <select id="selectLevel" onchange="handleLevelChange()"
                 class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                <option value="國中">國中</option>
+                <option value="國小">國小</option>
+                <option value="國中" selected>國中</option>
                 <option value="高中">高中</option>
               </select>
             </div>
@@ -136,7 +137,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">段考／考別</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">段考／定期考</label>
               <select id="selectExam"
                 class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <option value="第一次段考">第一次段考</option>
@@ -148,7 +149,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">單元或章節補充（選填）</label>
-            <input type="text" id="inputChapter" placeholder="例：2-2 根式運算、2-3 畢氏定理"
+            <input type="text" id="inputChapter" placeholder="例：2-2 根式運算、2-3 畢氏定理、圓面積與扇形"
               class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
         </div>
@@ -287,7 +288,7 @@
                 <div class="md:col-span-5 bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-col items-center justify-center">
                   <div class="text-xs font-bold text-slate-600 mb-1">📐 解題示意圖</div>
                   <div id="docDiagram" class="w-full max-w-[240px]">
-                    <svg viewBox="0 0 240 240">
+                    <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
                       <rect width="240" height="240" fill="#f8fafc"/>
                       <polygon points="40,160 160,160 190,120 70,120" fill="none" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
                       <line x1="40" y1="160" x2="190" y2="120" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,3"/>
@@ -333,7 +334,7 @@
     </section>
   </main>
 
-  <!-- API Key 設定彈窗（操作更直覺） -->
+  <!-- API Key 設定彈窗 -->
   <div id="apiModal" class="no-print hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -390,13 +391,30 @@
       renderHistory();
     });
 
-    // 依學制動態切換年級與段考選項
+    // 依學制（國小 / 國中 / 高中）動態切換年級與定期考選項
     function handleLevelChange() {
       const level = document.getElementById('selectLevel').value;
       const gradeSel = document.getElementById('selectGrade');
       const examSel = document.getElementById('selectExam');
 
-      if (level === '國中') {
+      if (level === '國小') {
+        gradeSel.innerHTML = `
+          <option value="一年級">一年級</option>
+          <option value="二年級">二年級</option>
+          <option value="三年級">三年級</option>
+          <option value="四年級">四年級</option>
+          <option value="五年級">五年級</option>
+          <option value="六年級" selected>六年級</option>
+        `;
+        examSel.innerHTML = `
+          <option value="期中考" selected>期中考</option>
+          <option value="期末考">期末考</option>
+          <option value="第一次月考">第一次月考</option>
+          <option value="第二次月考">第二次月考</option>
+          <option value="第三次月考">第三次月考</option>
+          <option value="私中／資優模擬考">私中／資優模擬考</option>
+        `;
+      } else if (level === '國中') {
         gradeSel.innerHTML = `
           <option value="七年級">七年級</option>
           <option value="八年級" selected>八年級</option>
@@ -532,11 +550,41 @@
       document.getElementById('imagePreviewBox').classList.add('hidden');
     }
 
+    // 更強健的 SVG 清理與補全，避免重畫時解析失敗
     function sanitizeSvg(rawSvg) {
-      if (!rawSvg) return '';
-      const cleaned = rawSvg.replace(/^```svg\s*/i, '').replace(/^```xml\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-      const match = cleaned.match(/<svg[\s\S]*<\/svg>/i);
-      return match ? match[0] : '';
+      if (!rawSvg || typeof rawSvg !== 'string') return '';
+      let cleaned = rawSvg
+        .replace(/```[a-z]*\s*/gi, '')
+        .replace(/```/g, '')
+        .replace(/\\n/g, ' ')
+        .trim();
+
+      const startIdx = cleaned.search(/<svg\b/i);
+      const endIdx = cleaned.search(/<\/svg>/i);
+      if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return '';
+
+      let svgTag = cleaned.slice(startIdx, endIdx + 6);
+      if (!/xmlns=/i.test(svgTag)) {
+        svgTag = svgTag.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      if (!/viewBox=/i.test(svgTag)) {
+        svgTag = svgTag.replace(/<svg\b/i, '<svg viewBox="0 0 240 240"');
+      }
+      return svgTag;
+    }
+
+    function parseJsonSafe(rawText) {
+      let cleaned = (rawText || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+      }
+      return JSON.parse(cleaned);
     }
 
     async function solveProblem() {
@@ -563,8 +611,8 @@
       status.classList.remove('hidden');
       status.textContent = '⏳ AI 老師正在拆解必考難題、繪製示意圖並生成兩題類似題...';
 
-      const systemPrompt = `你是一位台灣國中/高中數學名師，正在為「Alibuda School 數學必考難題整理」編寫講義。
-請根據使用者提供的題目（圖片或文字），回傳嚴格的 JSON 格式（不要包含 markdown 程式碼區塊標記），欄位如下：
+      const systemPrompt = `你是一位台灣國小、國中、高中數學名師，正在為「Alibuda School 數學必考難題整理」編寫講義。
+請根據使用者提供的題目（圖片或文字），回傳嚴格的 JSON 格式，欄位如下：
 {
   "detected_topic": "若使用者未填寫知識點，請自動歸納此題核心知識點",
   "question_latex": "完整題目內容，所有數學符號與算式務必使用標準 LaTeX（行內用 $...$，獨立算式用 $$...$$）",
@@ -574,7 +622,7 @@
     "步驟3結論推導"
   ],
   "final_answer": "最終答案（僅寫答案本體）",
-  "svg_diagram": "請繪製一個精準、乾淨的解題幾何或觀念示意圖 SVG（純 <svg viewBox='0 0 240 240'>...</svg>，不含 markdown 區塊，包含圖形、輔助線、長度或數值標記，字體大小適中不重疊，顏色對比清晰）",
+  "svg_diagram": "請繪製一個精準、乾淨的解題幾何或線段數值示意圖 SVG（純 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg>，包含圖形、輔助線、長度或數值標記，字體大小適中不重疊，顏色對比清晰）",
   "similar_problems": [
     {
       "question": "類似題1題目（難度與觀念與原題一致，使用 $...$）",
@@ -587,7 +635,7 @@
   ]
 }`;
 
-      const parts = [{ text: `${systemPrompt}\n\n使用者補充題目文字：${questionText || '請直接辨識圖片中的數學題目'}` }];
+      const parts = [{ text: `${systemPrompt}\n\n學制範圍：${scope}\n使用者補充題目文字：${questionText || '請直接辨識圖片中的數學題目'}` }];
       if (currentImageBase64) {
         parts.push({
           inlineData: {
@@ -598,7 +646,7 @@
       }
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -611,9 +659,8 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || 'API 請求失敗');
 
-        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        rawText = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-        const parsed = JSON.parse(rawText);
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = parseJsonSafe(rawText);
 
         const newRecord = {
           id: Date.now(),
@@ -645,7 +692,7 @@
       }
     }
 
-    // 單獨重新生成目前講義的示意圖
+    // 修正版：強制 JSON 結構化回傳重畫 SVG 示意圖
     async function regenerateDiagram() {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) {
@@ -655,42 +702,56 @@
 
       const qText = document.getElementById('docQuestion').innerText.trim();
       const sText = document.getElementById('docSolution').innerText.trim();
-      if (!qText) return;
+      if (!qText) {
+        alert('目前講義上沒有題目內容，無法繪製示意圖！');
+        return;
+      }
 
       const btn = document.getElementById('regenDiagBtn');
+      const diagContainer = document.getElementById('docDiagram');
       const oldLabel = btn.textContent;
       btn.disabled = true;
       btn.textContent = '📐 重畫中...';
 
       try {
-        const prompt = `請針對以下數學題目與解法，重新繪製一張更清楚、不重疊、易懂的解題示意圖 SVG。
-只回傳純 <svg viewBox="0 0 240 240">...</svg> 程式碼，不要有任何說明文字或 markdown 符號。
+        const prompt = `你是一位專業的數學教材插畫師。請針對以下數學題目與解法，重新繪製一張更清晰、文字不重疊、比例正確的解題示意圖（幾何圖形、線段圖、數線或立體圖）。
+請回傳嚴格的 JSON 格式，欄位如下：
+{
+  "svg_diagram": "完整的 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg> 程式碼，必須包含完整的開始與結束標籤，使用高對比色（如 #2563eb 藍色輔助線、#ea580c 橘色重點線、#16a34a 綠色標註），字體大小約 10px~12px 且位置清楚不重疊。"
+}
 
 題目：${qText}
-解法摘要：${sText.slice(0, 400)}`;
+解法摘要：${sText.slice(0, 500)}`;
 
         const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }]
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
           })
         });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || '重畫失敗');
+        if (!res.ok) throw new Error(data.error?.message || 'API 連線失敗');
 
-        const rawSvg = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cleanSvg = sanitizeSvg(rawSvg);
-        if (!cleanSvg) throw new Error('未取得有效 SVG 圖形');
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = parseJsonSafe(rawText);
+        const cleanSvg = sanitizeSvg(parsed.svg_diagram || '');
 
-        document.getElementById('docDiagram').innerHTML = cleanSvg;
+        if (!cleanSvg) {
+          throw new Error('模型回傳的圖形格式不完整，請再點一次「重畫示意圖」試試。');
+        }
+
+        diagContainer.innerHTML = cleanSvg;
 
         if (currentLoadedId) {
           records = records.map(r => r.id === currentLoadedId ? { ...r, svg: cleanSvg } : r);
           localStorage.setItem('alibuda_math_hard_records', JSON.stringify(records));
         }
       } catch (err) {
+        console.error('Regenerate SVG error:', err);
         alert(`示意圖重畫失敗：${err.message}`);
       } finally {
         btn.disabled = false;
@@ -721,7 +782,7 @@
       document.getElementById('docSolution').innerHTML = stepsHtml;
 
       const diagContainer = document.getElementById('docDiagram');
-      diagContainer.innerHTML = rec.svg || `<div class="text-xs text-slate-400 py-6">（無示意圖）</div>`;
+      diagContainer.innerHTML = rec.svg || `<div class="text-xs text-slate-400 py-6 text-center">（此題尚無示意圖，可點上方「重畫示意圖」生成）</div>`;
 
       const simHtml = rec.similar.map((item, idx) => `
         <div>
