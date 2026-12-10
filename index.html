@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alibuda School｜AI 數學必考難題整理與講義生成器</title>
+  <title>Alibuda School｜數學必考難題整理生成器</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.MathJax = {
@@ -19,36 +19,134 @@
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap');
 
     body {
-      font-family: 'Noto Sans TC', sans-serif;
-      background-color: #f1f5f9;
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background-color: #eef2f6;
     }
 
+    /* 完全對應 數學必考難題整理.pdf 的 A4 版面結構 */
     .handout-paper {
       width: 210mm;
       min-height: 297mm;
       background: #ffffff;
-      padding: 16mm 20mm;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      padding: 13mm 13mm 12mm 13mm;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
       margin: 0 auto;
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      color: #111827;
-      line-height: 1.7;
+      color: #000000;
+      box-sizing: border-box;
     }
 
-    .handout-title {
-      font-family: 'Noto Serif TC', serif;
+    .sheet-main-title {
+      font-size: 23px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      color: #000000;
     }
 
-    #docDiagram svg {
+    /* 範本中的黑色細框標籤 */
+    .field-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #000000;
+      padding: 2px 7px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field-value {
+      font-size: 15px;
+      line-height: 1.5;
+      padding-top: 2px;
+      outline: none;
+      min-height: 24px;
+      word-break: break-word;
+    }
+
+    .field-value:focus {
+      background-color: #f8fafc;
+      box-shadow: inset 0 -1px 0 #6366f1;
+    }
+
+    /* 解法與示意圖區塊（對應 PDF 中間大留白區） */
+    .solution-area {
+      min-height: 112mm;
+      margin-top: 4px;
+      margin-bottom: 10px;
+      padding-left: 2px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .solution-area.no-diagram {
+      grid-template-columns: 1fr;
+    }
+
+    .solution-text {
+      font-size: 14.5px;
+      line-height: 1.72;
+      outline: none;
+    }
+
+    .diagram-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 6px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-box svg,
+    .diagram-box img {
       width: 100%;
       height: auto;
-      max-height: 230px;
+      max-height: 215px;
       display: block;
+      object-fit: contain;
     }
 
+    /* 例題區塊（對應 PDF 下半部例題區） */
+    .example-area {
+      min-height: 52mm;
+      margin-top: 4px;
+      padding-left: 2px;
+      font-size: 14.5px;
+      line-height: 1.68;
+      outline: none;
+    }
+
+    /* 頁尾兩行版權宣告（精準還原） */
+    .sheet-footer {
+      text-align: center;
+      font-size: 11.5px;
+      line-height: 1.75;
+      color: #111827;
+      margin-top: 10px;
+      padding-top: 6px;
+    }
+
+    /* 列印 / 一鍵匯出 PDF 專用樣式 */
     @media print {
       @page {
         size: A4 portrait;
@@ -56,14 +154,15 @@
       }
       body {
         background: #ffffff !important;
-        margin: 0;
-        padding: 0;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       .no-print {
         display: none !important;
       }
       .print-container {
         width: 100% !important;
+        max-width: 100% !important;
         padding: 0 !important;
         margin: 0 !important;
       }
@@ -71,51 +170,79 @@
         box-shadow: none !important;
         width: 210mm !important;
         min-height: 297mm !important;
-        padding: 14mm 18mm !important;
+        height: 297mm !important;
+        padding: 13mm 13mm 12mm 13mm !important;
         margin: 0 !important;
         page-break-after: always;
+        break-after: page;
+      }
+      .handout-paper:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .diagram-box {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
       }
       .sim-answer.hidden-print {
         display: block !important;
+      }
+      #batchPrintContainer {
+        display: block !important;
+      }
+      body.batch-printing #singlePreviewWrapper {
+        display: none !important;
       }
     }
   </style>
 </head>
 <body class="text-slate-800">
 
-  <header class="no-print bg-slate-900 text-white px-6 py-3.5 shadow-md sticky top-0 z-30">
+  <!-- 頂部功能列 -->
+  <header class="no-print bg-slate-900 text-white px-5 py-3 shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span class="bg-indigo-500 text-white font-bold px-2.5 py-1 rounded text-sm">Alibuda School</span>
-        <h1 class="text-base md:text-lg font-bold tracking-wide">AI 數學必考難題整理與講義生成器</h1>
+      <div class="flex items-center gap-2.5">
+        <span class="bg-indigo-500 text-white font-bold px-2.5 py-1 rounded text-xs md:text-sm">Alibuda School</span>
+        <h1 class="text-sm md:text-lg font-bold tracking-wide">數學必考難題整理｜AI 解題與講義生成器</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <button onclick="toggleApiModal()" id="apiStatusBtn"
-          class="text-xs md:text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition flex items-center gap-2">
+          class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition flex items-center gap-2">
           <span id="apiDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
           <span id="apiStatusText">API Key 未設定</span>
         </button>
         <button onclick="exportData()"
-          class="text-xs md:text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition">
-          💾 備份題庫
+          class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition">
+          💾 匯出備份
         </button>
+        <button onclick="document.getElementById('importFileInput').click()"
+          class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg transition">
+          📂 匯入題庫
+        </button>
+        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importData(event)" />
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-    <!-- 左側操作區 -->
-    <section class="no-print lg:col-span-5 space-y-6">
+    <!-- 左側操作與難題紀錄本 -->
+    <section class="no-print lg:col-span-5 space-y-5">
 
+      <!-- 新增必考難題卡片 -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
-        <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
-          <span>📸</span> 新增必考難題與範圍分類
-        </h2>
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+            <span>📸</span> 新增必考難題
+          </h2>
+          <button type="button" onclick="resetInputForm()" class="text-xs text-slate-500 hover:text-indigo-600">
+            清空欄位
+          </button>
+        </div>
 
-        <!-- 學制、年級、段考／期中期末下拉式選單 -->
+        <!-- 學制、年級、考別下拉式選單 -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
-          <div class="text-xs font-bold text-slate-700">考試範圍分類（下拉選取）</div>
+          <div class="text-xs font-bold text-slate-700">考試範圍分類</div>
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">學制</label>
@@ -136,7 +263,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">考別／段考</label>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">期別／段考</label>
               <select id="selectExam"
                 class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <option value="第一次段考">第一次段考</option>
@@ -148,36 +275,36 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">單元或章節補充（選填）</label>
-            <input type="text" id="inputChapter" placeholder="例：2-2 根式運算、2-3 畢氏定理、圓與扇形"
+            <input type="text" id="inputChapter" placeholder="例：2-2 根式運算、2-3 畢氏定理"
               class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">核心知識點</label>
-            <input type="text" id="inputTopic" placeholder="留空則由 AI 自動歸納"
+            <label class="block text-xs font-semibold text-slate-600 mb-1">知識點（留空自動歸納）</label>
+            <input type="text" id="inputTopic" placeholder="例：根式分母有理化"
               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">題目出處（選填）</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">出處（選填）</label>
             <input type="text" id="inputSource" placeholder="例：良師講義 P.65 精熟 21"
               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
           </div>
         </div>
 
-        <!-- 拍照上傳 -->
+        <!-- 拍照上傳題目 -->
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">拍照上傳題目</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">拍照上傳題目（自動壓縮優化辨識）</label>
           <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-indigo-400 transition cursor-pointer relative"
                onclick="document.getElementById('imageInput').click()">
             <input type="file" id="imageInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
             <div id="uploadPlaceholder" class="space-y-1">
               <p class="text-sm font-medium text-indigo-600">點擊拍照或選擇題目圖片</p>
-              <p class="text-xs text-slate-400">支援 JPG、PNG，AI 自動辨識圖中算式與圖形</p>
+              <p class="text-xs text-slate-400">支援 JPG、PNG、WebP，AI 自動辨識算式與幾何圖</p>
             </div>
             <div id="imagePreviewBox" class="hidden relative">
-              <img id="imagePreview" src="" alt="題目預覽" class="max-h-44 mx-auto rounded-lg object-contain" />
+              <img id="imagePreview" src="" alt="題目預覽" class="max-h-40 mx-auto rounded-lg object-contain" />
               <button type="button" onclick="clearImage(event)"
                 class="mt-2 text-xs bg-rose-100 text-rose-700 px-2.5 py-1 rounded hover:bg-rose-200">
                 移除圖片
@@ -206,10 +333,19 @@
           <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
             <span>🗂️</span> 必考難題紀錄本 (<span id="recordCount">0</span>)
           </h2>
+          <button onclick="printBatchByScope()"
+            class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-lg font-medium transition">
+            📚 合併匯出此範圍 PDF
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select id="filterScope" onchange="renderHistory()"
-            class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:outline-none max-w-[200px]">
+            class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:outline-none">
             <option value="ALL">全部考試範圍</option>
           </select>
+          <input type="text" id="searchKeyword" oninput="renderHistory()" placeholder="🔍 搜尋知識點或題目關鍵字..."
+            class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:outline-none" />
         </div>
 
         <div id="historyList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
@@ -217,119 +353,137 @@
 
     </section>
 
-    <!-- 右側：講義預覽與匯出 -->
+    <!-- 右側：Alibuda School 專屬講義預覽與一鍵下載 PDF -->
     <section class="lg:col-span-7 print-container space-y-4">
-      <div class="no-print flex flex-wrap items-center justify-between bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 gap-2.5">
-        <div class="text-xs md:text-sm text-slate-600">
-          <span class="font-bold text-slate-800">講義版面預覽</span>（點擊文字可直接微調）
+
+      <!-- 頂部工具列 -->
+      <div class="no-print flex flex-wrap items-center justify-between bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-200 gap-2">
+        <div class="text-xs text-slate-600">
+          <span class="font-bold text-slate-800">範本即時預覽</span>（點擊講義內容可直接編輯微調）
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="toggleAnswersVisibility()" id="toggleAnsBtn"
-            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-3 py-2 rounded-xl border border-slate-300 transition">
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 transition">
             👁️ 隱藏類題答案
           </button>
           <button onclick="regenerateDiagram()" id="regenDiagBtn"
-            class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3 py-2 rounded-xl shadow transition">
+            class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg shadow-sm transition">
             📐 重畫示意圖
           </button>
-          <button onclick="downloadPDF()"
-            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs md:text-sm px-4 py-2 rounded-xl shadow transition flex items-center gap-1.5">
-            <span>📄 一鍵下載詳解講義 PDF</span>
+          <button onclick="document.getElementById('customDiagInput').click()"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 transition">
+            🖼️ 換自訂圖
+          </button>
+          <input type="file" id="customDiagInput" accept="image/*" class="hidden" onchange="uploadCustomDiagram(event)" />
+          <button onclick="downloadSinglePDF()"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-lg shadow transition flex items-center gap-1">
+            <span>📄 一鍵下載 PDF</span>
           </button>
         </div>
       </div>
 
-      <div class="overflow-x-auto pb-6">
+      <!-- 單頁預覽區（100% 依照 數學必考難題整理.pdf 幾何結構） -->
+      <div id="singlePreviewWrapper" class="overflow-x-auto pb-6">
         <div id="handoutSheet" class="handout-paper">
           <div>
-            <div class="text-center border-b-2 border-slate-800 pb-3 mb-4">
-              <h1 class="handout-title text-2xl font-bold tracking-widest text-slate-900">數學必考難題整理</h1>
-              <p class="text-sm font-semibold text-slate-700 mt-1">Alibuda School 製</p>
-            </div>
+            <!-- 置中大標題 -->
+            <div class="sheet-main-title">數學必考難題整理</div>
 
-            <div class="space-y-1.5 text-base mb-5 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
-              <div class="flex flex-wrap gap-2">
-                <span class="font-bold text-slate-900">範圍：</span>
-                <span id="docScope" contenteditable="true" class="outline-none">國中 八年級 第二次段考｜2-3 畢氏定理</span>
+            <!-- 第一列：範圍 + 知識點（與原檔完全一致的左右並列結構） -->
+            <div class="grid grid-cols-12 gap-3 mb-2.5 items-start">
+              <div class="col-span-7 flex items-start gap-2">
+                <span class="field-box">範圍:</span>
+                <span id="docScope" contenteditable="true" class="field-value flex-1">國中 八年級 第二次段考｜2-3 畢氏定理</span>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <span class="font-bold text-slate-900">知識點：</span>
-                <span id="docTopic" contenteditable="true" class="outline-none">長方體空間對角線與應用</span>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <span class="font-bold text-slate-900">出處：</span>
-                <span id="docSource" contenteditable="true" class="outline-none">段考精選必考題</span>
+              <div class="col-span-5 flex items-start gap-2">
+                <span class="field-box">知識點:</span>
+                <span id="docTopic" contenteditable="true" class="field-value flex-1">長方體空間對角線</span>
               </div>
             </div>
 
-            <div class="mb-4">
-              <div class="font-bold text-base text-slate-900 mb-1">題目：</div>
-              <div id="docQuestion" contenteditable="true" class="text-base pl-2 outline-none">
+            <!-- 第二列：出處 -->
+            <div class="field-row">
+              <span class="field-box">出處:</span>
+              <span id="docSource" contenteditable="true" class="field-value flex-1">段考精選必考題</span>
+            </div>
+
+            <!-- 第三列：題目 -->
+            <div class="field-row">
+              <span class="field-box">題目:</span>
+              <div id="docQuestion" contenteditable="true" class="field-value flex-1">
                 一個長方體中空木盒內部長、寬、高分別是 $6\sqrt{3}$、$6$、$9$，把一根長 $20$ 的筆直塑膠棒放進去，塑膠棒露出木盒外至少多長？
               </div>
             </div>
 
-            <div class="mb-5">
-              <div class="font-bold text-base text-slate-900 mb-1">解法：</div>
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                <div id="docSolution" contenteditable="true" class="md:col-span-7 text-sm space-y-2 outline-none">
-                  <p>要想讓塑膠棒露出木盒外「至少」多長，代表木盒內部要塞進「最長」的一段！</p>
-                  <p>長方體內部能容納的最長距離，就是連接最遠兩點的<b>空間對角線</b> $D$。</p>
-                  <p><b>Step 1：先求底面對角線 $d$</b></p>
-                  <p>$$d = \sqrt{(6\sqrt{3})^2 + 6^2} = \sqrt{108 + 36} = \sqrt{144} = 12$$</p>
-                  <p><b>Step 2：再求立體空間對角線 $D$</b></p>
-                  <p>$$D = \sqrt{12^2 + 9^2} = \sqrt{144 + 81} = \sqrt{225} = 15$$</p>
-                  <p><b>Step 3：計算露出長度</b></p>
-                  <p>$$20 - 15 = 5$$</p>
-                  <p class="font-bold text-right pt-1">Ans: $5_\#$</p>
-                </div>
+            <!-- 第四列：解法（含右側解題示意圖） -->
+            <div class="field-row" style="margin-bottom: 4px;">
+              <span class="field-box">解法:</span>
+            </div>
+            <div id="solutionArea" class="solution-area">
+              <div id="docSolution" contenteditable="true" class="solution-text">
+                <p>要想讓塑膠棒露出木盒外「至少」多長，代表木盒內部要塞進「最長」的一段！</p>
+                <p>長方體內部能容納的最長距離，就是連接最遠兩點的<b>空間對角線</b> $D$。</p>
+                <p><b>Step 1：先求底面對角線 $d$</b></p>
+                <p>$$d = \sqrt{(6\sqrt{3})^2 + 6^2} = \sqrt{108 + 36} = \sqrt{144} = 12$$</p>
+                <p><b>Step 2：再求立體空間對角線 $D$</b></p>
+                <p>$$D = \sqrt{12^2 + 9^2} = \sqrt{144 + 81} = \sqrt{225} = 15$$</p>
+                <p><b>Step 3：計算露出長度</b></p>
+                <p>$$20 - 15 = 5$$</p>
+                <p class="font-bold text-right pt-1">Ans: $5_\#$</p>
+              </div>
 
-                <div class="md:col-span-5 bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-col items-center justify-center">
-                  <div class="text-xs font-bold text-slate-600 mb-1">📐 解題示意圖</div>
-                  <div id="docDiagram" class="w-full max-w-[240px]">
-                    <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
-                      <rect width="240" height="240" fill="#f8fafc"/>
-                      <polygon points="40,160 160,160 190,120 70,120" fill="none" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
-                      <line x1="40" y1="160" x2="190" y2="120" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,3"/>
-                      <text x="110" y="152" font-size="10" fill="#2563eb" font-weight="bold">d = 12</text>
-                      <polygon points="40,80 160,80 160,160 40,160" fill="none" stroke="#334155" stroke-width="1.5"/>
-                      <polygon points="160,80 190,40 190,120 160,160" fill="none" stroke="#334155" stroke-width="1.5"/>
-                      <polygon points="40,80 70,40 190,40 160,80" fill="none" stroke="#334155" stroke-width="1.5"/>
-                      <line x1="70" y1="40" x2="70" y2="120" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
-                      <line x1="40" y1="160" x2="190" y2="40" stroke="#ea580c" stroke-width="2.5"/>
-                      <line x1="190" y1="40" x2="210" y2="24" stroke="#16a34a" stroke-dasharray="2,2" stroke-width="2.5"/>
-                      <circle cx="210" cy="24" r="2.5" fill="#16a34a"/>
-                      <text x="100" y="85" font-size="11" fill="#ea580c" font-weight="bold" transform="rotate(-38 100 85)">D = 15</text>
-                      <text x="90" y="175" font-size="9" fill="#475569">長 6√3</text>
-                      <text x="180" y="145" font-size="9" fill="#475569">寬 6</text>
-                      <text x="175" y="85" font-size="9" fill="#475569">高 9</text>
-                      <text x="150" y="20" font-size="9" fill="#16a34a" font-weight="bold">露出 = 20 - 15 = 5</text>
-                    </svg>
-                  </div>
+              <div id="diagramWrapper" class="diagram-box">
+                <div class="no-print text-[11px] font-bold text-slate-500 mb-1">解題示意圖</div>
+                <div id="docDiagram" class="w-full">
+                  <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="240" height="240" fill="#ffffff"/>
+                    <polygon points="35,165 155,165 185,125 65,125" fill="none" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
+                    <line x1="35" y1="165" x2="185" y2="125" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,3"/>
+                    <text x="105" y="157" font-size="10" fill="#2563eb" font-weight="bold">d = 12</text>
+                    <polygon points="35,85 155,85 155,165 35,165" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+                    <polygon points="155,85 185,45 185,125 155,165" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+                    <polygon points="35,85 65,45 185,45 155,85" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+                    <line x1="65" y1="45" x2="65" y2="125" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1"/>
+                    <line x1="35" y1="165" x2="185" y2="45" stroke="#ea580c" stroke-width="2.5"/>
+                    <line x1="185" y1="45" x2="210" y2="25" stroke="#16a34a" stroke-dasharray="3,2" stroke-width="2.5"/>
+                    <circle cx="210" cy="25" r="2.5" fill="#16a34a"/>
+                    <text x="95" y="90" font-size="11" fill="#ea580c" font-weight="bold" transform="rotate(-38 95 90)">D = 15</text>
+                    <text x="85" y="180" font-size="10" fill="#334155">長 6√3</text>
+                    <text x="176" y="150" font-size="10" fill="#334155">寬 6</text>
+                    <text x="190" y="90" font-size="10" fill="#334155">高 9</text>
+                    <text x="145" y="18" font-size="10" fill="#16a34a" font-weight="bold">露出 = 20 - 15 = 5</text>
+                  </svg>
                 </div>
               </div>
             </div>
 
-            <div class="border-t-2 border-dashed border-slate-400 pt-3 mt-3">
-              <div class="font-bold text-base text-slate-900 mb-1.5">類題演練（必考精熟）：</div>
-              <div id="docSimilar" contenteditable="true" class="space-y-3 text-sm pl-2 outline-none">
-                <div>
-                  <p><span class="font-bold">例題 1：</span>一個長方體紙盒內部長、寬、高分別是 $12$、$3$、$4$，現要放入一根長 $15$ 的細吸管，吸管露出紙盒外的長度至少為多少？</p>
-                  <p class="sim-answer text-xs text-slate-600 mt-0.5">參考答案：$2$</p>
-                </div>
-                <div>
-                  <p><span class="font-bold">例題 2：</span>一間教室長 $12$ 公尺、寬 $9$ 公尺、高 $8$ 公尺，連接相對兩頂點的直線距離為多少公尺？</p>
-                  <p class="sim-answer text-xs text-slate-600 mt-0.5">參考答案：$17$ 公尺</p>
-                </div>
+            <!-- 第五列：例題（兩題類似題） -->
+            <div class="field-row" style="margin-bottom: 4px;">
+              <span class="field-box">例題:</span>
+            </div>
+            <div id="docSimilar" contenteditable="true" class="example-area space-y-2.5">
+              <div>
+                <p><b>1.</b> 一個長方體紙盒內部長、寬、高分別是 $12$、$3$、$4$，現要放入一根長 $15$ 的細吸管，吸管露出紙盒外的長度至少為多少？</p>
+                <p class="sim-answer text-xs text-slate-600 mt-0.5">Ans：$2$</p>
+              </div>
+              <div>
+                <p><b>2.</b> 一間教室長 $12$ 公尺、寬 $9$ 公尺、高 $8$ 公尺，連接相對兩頂點的直線距離為多少公尺？</p>
+                <p class="sim-answer text-xs text-slate-600 mt-0.5">Ans：$17$ 公尺</p>
               </div>
             </div>
           </div>
 
-          <div class="text-center text-xs text-slate-500 border-t border-slate-300 pt-2 mt-5 tracking-widest">
-            版權所有 翻印必究
+          <!-- 底部版權頁尾（完全對應原檔兩行置中格式） -->
+          <div class="sheet-footer">
+            <div>Alibuda School 著作權所有‧翻印必究</div>
+            <div>Ocean Hsieh 編製</div>
           </div>
         </div>
       </div>
+
+      <!-- 批次合併匯出專用隱藏容器 -->
+      <div id="batchPrintContainer" class="hidden"></div>
+
     </section>
   </main>
 
@@ -337,14 +491,14 @@
   <div id="apiModal" class="no-print hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg text-slate-900">🔑 Gemini API Key 快速設定</h3>
+        <h3 class="font-bold text-lg text-slate-900">🔑 Gemini API Key 設定</h3>
         <button onclick="toggleApiModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
       </div>
 
       <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-900 space-y-1">
-        <p class="font-bold">還沒有金鑰嗎？</p>
-        <p>1. 前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline font-bold">Google AI Studio</a> 登入並建立 API Key。</p>
-        <p>2. 貼在下方並按「儲存並測試連線」，金鑰只存在你的瀏覽器裡。</p>
+        <p class="font-bold">設定步驟：</p>
+        <p>1. 前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline font-bold">Google AI Studio</a> 複製你的 API Key。</p>
+        <p>2. 貼在下方並按「儲存並測試連線」，金鑰僅保存在你的瀏覽器本地端。</p>
       </div>
 
       <div>
@@ -373,7 +527,7 @@
   </div>
 
   <script>
-    const MODEL_NAME = 'gemini-3.5-flash-lite';
+    const CANDIDATE_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
     let currentImageBase64 = null;
     let currentImageMime = null;
     let answersHidden = false;
@@ -388,6 +542,7 @@
       renderHistory();
     });
 
+    // 學制連動：國小(期中/期末)、國中(一二三次段考)、高中(一二三次段考)
     function handleLevelChange() {
       const level = document.getElementById('selectLevel').value;
       const gradeSel = document.getElementById('selectGrade');
@@ -446,6 +601,16 @@
       return chapter ? `${base}｜${chapter}` : base;
     }
 
+    function resetInputForm() {
+      document.getElementById('inputChapter').value = '';
+      document.getElementById('inputTopic').value = '';
+      document.getElementById('inputSource').value = '';
+      document.getElementById('inputQuestion').value = '';
+      clearImage({ stopPropagation: () => {} });
+      const status = document.getElementById('statusMsg');
+      status.classList.add('hidden');
+    }
+
     function updateApiStatusBadge(key) {
       const dot = document.getElementById('apiDot');
       const text = document.getElementById('apiStatusText');
@@ -478,17 +643,57 @@
       resEl.classList.remove('hidden');
     }
 
-    function ensureNotHtml(text, statusCode) {
-      const trimmed = (text || '').trim();
-      if (/^<!DOCTYPE\s+html/i.test(trimmed) || /^<html[\s>]/i.test(trimmed)) {
-        const preview = trimmed.slice(0, 90).replace(/\s+/g, ' ');
-        throw new Error(`收到 HTML 網頁而非 JSON（HTTP ${statusCode}）：${preview}`);
-      }
-      return trimmed;
+    // 圖片自動壓縮（最長邊 1600px），大幅降低上傳延遲與逾時錯誤
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxDim = 1600;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          currentImageBase64 = compressedDataUrl.split(',')[1];
+          currentImageMime = 'image/jpeg';
+          document.getElementById('imagePreview').src = compressedDataUrl;
+          document.getElementById('uploadPlaceholder').classList.add('hidden');
+          document.getElementById('imagePreviewBox').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage(e) {
+      e.stopPropagation();
+      currentImageBase64 = null;
+      currentImageMime = null;
+      document.getElementById('imageInput').value = '';
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+      document.getElementById('imagePreviewBox').classList.add('hidden');
     }
 
     function parseJsonSafe(rawText) {
-      const trimmed = ensureNotHtml(rawText, '200');
+      const trimmed = (rawText || '').trim();
+      if (/^<!DOCTYPE\s+html/i.test(trimmed) || /^<html[\s>]/i.test(trimmed)) {
+        throw new Error('回傳內容為 HTML 網頁而非 JSON（請確認是透過本機伺服器或 GitHub Pages 開啟，而非受限預覽框）。');
+      }
       let cleaned = trimmed
         .replace(/^```json\s*/i, '')
         .replace(/^```\s*/i, '')
@@ -503,8 +708,10 @@
       return JSON.parse(cleaned);
     }
 
-    function sanitizeSvg(rawSvg) {
+    function sanitizeDiagramHtml(rawSvg) {
       if (!rawSvg || typeof rawSvg !== 'string') return '';
+      if (rawSvg.trim().startsWith('<img')) return rawSvg.trim();
+
       let cleaned = rawSvg
         .replace(/```[a-z]*\s*/gi, '')
         .replace(/```/g, '')
@@ -523,6 +730,49 @@
         svgTag = svgTag.replace(/<svg\b/i, '<svg viewBox="0 0 240 240"');
       }
       return svgTag;
+    }
+
+    // 統一封裝 Gemini API 呼叫（含自動模型備援與完整防呆）
+    async function callGeminiJson(apiKey, parts) {
+      let lastError = null;
+      for (const model of CANDIDATE_MODELS) {
+        try {
+          const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.3
+              }
+            })
+          });
+
+          const rawBody = await res.text();
+          if (/^<!DOCTYPE\s+html/i.test(rawBody.trim()) || /^<html[\s>]/i.test(rawBody.trim())) {
+            throw new Error(`API 端點收到 HTML 網頁（HTTP ${res.status}），請檢查網路環境或代理設定。`);
+          }
+
+          const data = JSON.parse(rawBody);
+          if (!res.ok) {
+            const msg = data.error?.message || `HTTP ${res.status}`;
+            if (res.status === 404 || /not found|no longer available/i.test(msg)) {
+              lastError = new Error(msg);
+              continue;
+            }
+            throw new Error(msg);
+          }
+
+          const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (!candidateText) throw new Error('模型未回傳任何文字內容');
+          return parseJsonSafe(candidateText);
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error('Gemini API 呼叫失敗');
     }
 
     async function testAndSaveApiKey() {
@@ -544,23 +794,12 @@
       resEl.classList.remove('hidden');
 
       try {
-        const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){MODEL_NAME}:generateContent?key=${encodeURIComponent(key)}`;
-        const r = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: '回覆 OK' }] }]
-          })
-        });
-        const respText = ensureNotHtml(await r.text(), r.status);
-        const d = JSON.parse(respText);
-        if (!r.ok) throw new Error(d.error?.message || `金鑰無效或權限不足（HTTP ${r.status}）`);
-
+        await callGeminiJson(key, [{ text: '請回傳 {"status":"ok"}' }]);
         localStorage.setItem('gemini_api_key', key);
         updateApiStatusBadge(key);
         resEl.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
-        resEl.textContent = '✅ 連線成功！金鑰已儲存，可以開始解題了。';
-        setTimeout(() => toggleApiModal(), 900);
+        resEl.textContent = '✅ 連線成功！金鑰已儲存，可以開始使用。';
+        setTimeout(() => toggleApiModal(), 800);
       } catch (err) {
         resEl.className = 'text-xs mt-1.5 text-rose-600';
         resEl.textContent = `❌ 測試失敗：${err.message}`;
@@ -568,30 +807,6 @@
         btn.disabled = false;
         btn.textContent = '儲存並測試連線';
       }
-    }
-
-    function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      currentImageMime = file.type;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const dataUrl = e.target.result;
-        currentImageBase64 = dataUrl.split(',')[1];
-        document.getElementById('imagePreview').src = dataUrl;
-        document.getElementById('uploadPlaceholder').classList.add('hidden');
-        document.getElementById('imagePreviewBox').classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearImage(e) {
-      e.stopPropagation();
-      currentImageBase64 = null;
-      currentImageMime = null;
-      document.getElementById('imageInput').value = '';
-      document.getElementById('uploadPlaceholder').classList.remove('hidden');
-      document.getElementById('imagePreviewBox').classList.add('hidden');
     }
 
     async function solveProblem() {
@@ -616,23 +831,23 @@
       btn.disabled = true;
       btn.classList.add('opacity-60');
       status.classList.remove('hidden');
-      status.textContent = '⏳ AI 老師正在拆解必考難題、繪製示意圖並生成兩題類似題...';
+      status.textContent = '⏳ AI 老師正在拆解必考難題、繪製示意圖並設計兩題類似題...';
 
       const systemPrompt = `你是一位台灣國小、國中、高中數學名師，正在為「Alibuda School 數學必考難題整理」編寫講義。
 請根據使用者提供的題目（圖片或文字），回傳嚴格的 JSON 格式，欄位如下：
 {
-  "detected_topic": "若使用者未填寫知識點，請自動歸納此題核心知識點",
+  "detected_topic": "若使用者未填寫知識點，請自動歸納此題核心知識點（例如：根式分母有理化、長方體空間對角線）",
   "question_latex": "完整題目內容，所有數學符號與算式務必使用標準 LaTeX（行內用 $...$，獨立算式用 $$...$$）",
   "solution_steps": [
     "步驟1白話說明與關鍵破題切入點",
     "步驟2算式推導（使用 $$...$$ 呈現清晰步驟）",
     "步驟3結論推導"
   ],
-  "final_answer": "最終答案（僅寫答案本體）",
-  "svg_diagram": "請繪製一個精準、乾淨的解題幾何或線段數值示意圖 SVG（純 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg>，包含圖形、輔助線、長度或數值標記，字體大小適中不重疊，顏色對比清晰）",
+  "final_answer": "最終答案（僅寫答案本體，例如：$-1+5\\sqrt{2}$ 或 $5$）",
+  "svg_diagram": "請繪製一個精準、乾淨的解題幾何或線段數值示意圖 SVG（純 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg>，包含圖形、輔助線、長度或數值標記，字體大小 10px~12px 不重疊，顏色對比清晰；若純代數運算無需幾何圖形，請繪製簡潔的解題架構/數線規律圖）",
   "similar_problems": [
     {
-      "question": "類似題1題目（難度與觀念與原題一致，使用 $...$）",
+      "question": "類似題1題目（難度與觀念與原題高度一致，使用 $...$）",
       "answer": "類似題1簡答（使用 $...$）"
     },
     {
@@ -653,22 +868,7 @@
       }
 
       try {
-        const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        });
-
-        const respText = ensureNotHtml(await res.text(), res.status);
-        const data = JSON.parse(respText);
-        if (!res.ok) throw new Error(data.error?.message || `API 請求失敗（HTTP ${res.status}）`);
-
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const parsed = parseJsonSafe(rawText);
+        const parsed = await callGeminiJson(apiKey, parts);
 
         const newRecord = {
           id: Date.now(),
@@ -676,10 +876,10 @@
           scope: scope,
           topic: topic || parsed.detected_topic || '綜合應用',
           source: source,
-          question: parsed.question_latex,
+          question: parsed.question_latex || questionText,
           steps: parsed.solution_steps || [],
           answer: parsed.final_answer || '',
-          svg: sanitizeSvg(parsed.svg_diagram || ''),
+          svg: sanitizeDiagramHtml(parsed.svg_diagram || ''),
           similar: parsed.similar_problems || []
         };
 
@@ -690,7 +890,7 @@
         updateScopeDropdowns();
         renderHistory();
 
-        status.textContent = '✅ 必考難題解析與示意圖繪製完成！已套用至右側講義。';
+        status.textContent = '✅ 必考難題解析完成！已自動套用至右側講義並存入紀錄本。';
       } catch (err) {
         console.error(err);
         status.textContent = `❌ 發生錯誤：${err.message}`;
@@ -715,56 +915,57 @@
       }
 
       const btn = document.getElementById('regenDiagBtn');
-      const diagContainer = document.getElementById('docDiagram');
       const oldLabel = btn.textContent;
       btn.disabled = true;
       btn.textContent = '📐 重畫中...';
 
       try {
-        const prompt = `你是一位專業的數學教材插畫師。請針對以下數學題目與解法，重新繪製一張更清晰、文字不重疊、比例正確的解題示意圖。
+        const prompt = `請針對以下數學題目與解法，重新繪製一張更清晰、文字不重疊、比例正確的解題示意圖 SVG。
 請回傳嚴格的 JSON 格式：
 {
-  "svg_diagram": "完整的 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg> 程式碼，必須包含完整的開始與結束標籤，使用高對比色，字體大小約 10px~12px 且位置清楚不重疊。"
+  "svg_diagram": "完整的 <svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 240 240'>...</svg> 程式碼，必須包含完整的開始與結束標籤，使用高對比色（#2563eb 藍色、#ea580c 橘色、#16a34a 綠色），字體大小 10px~12px 且位置清楚不重疊。"
 }
 
 題目：${qText}
 解法摘要：${sText.slice(0, 500)}`;
 
-        const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        });
+        const parsed = await callGeminiJson(apiKey, [{ text: prompt }]);
+        const cleanSvg = sanitizeDiagramHtml(parsed.svg_diagram || '');
+        if (!cleanSvg) throw new Error('未取得有效 SVG 標籤，請再試一次。');
 
-        const respText = ensureNotHtml(await res.text(), res.status);
-        const data = JSON.parse(respText);
-        if (!res.ok) throw new Error(data.error?.message || `API 連線失敗（HTTP ${res.status}）`);
-
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const parsed = parseJsonSafe(rawText);
-        const cleanSvg = sanitizeSvg(parsed.svg_diagram || '');
-
-        if (!cleanSvg) {
-          throw new Error('模型回傳的圖形格式不完整，請再點一次「重畫示意圖」試試。');
-        }
-
-        diagContainer.innerHTML = cleanSvg;
+        document.getElementById('docDiagram').innerHTML = cleanSvg;
+        document.getElementById('solutionArea').classList.remove('no-diagram');
+        document.getElementById('diagramWrapper').classList.remove('hidden');
 
         if (currentLoadedId) {
           records = records.map(r => r.id === currentLoadedId ? { ...r, svg: cleanSvg } : r);
           localStorage.setItem('alibuda_math_hard_records', JSON.stringify(records));
         }
       } catch (err) {
-        console.error('Regenerate SVG error:', err);
+        console.error(err);
         alert(`示意圖重畫失敗：${err.message}`);
       } finally {
         btn.disabled = false;
         btn.textContent = oldLabel;
       }
+    }
+
+    // 允許手動上傳一張圖片替換該題的解題示意圖
+    function uploadCustomDiagram(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const imgHtml = `<img src="${e.target.result}" alt="解題示意圖" />`;
+        document.getElementById('docDiagram').innerHTML = imgHtml;
+        document.getElementById('solutionArea').classList.remove('no-diagram');
+        document.getElementById('diagramWrapper').classList.remove('hidden');
+        if (currentLoadedId) {
+          records = records.map(r => r.id === currentLoadedId ? { ...r, svg: imgHtml } : r);
+          localStorage.setItem('alibuda_math_hard_records', JSON.stringify(records));
+        }
+      };
+      reader.readAsDataURL(file);
     }
 
     function toggleAnswersVisibility() {
@@ -778,6 +979,59 @@
       btn.textContent = answersHidden ? '👁️ 顯示類題答案' : '👁️ 隱藏類題答案';
     }
 
+    function buildHandoutInnerHtml(rec) {
+      const stepsHtml = (rec.steps || []).map(s => `<p>${s}</p>`).join('') +
+        (rec.answer ? `<p class="font-bold text-right pt-1">Ans: ${rec.answer}$_\\#$</p>` : '');
+
+      const simHtml = (rec.similar || []).map((item, idx) => `
+        <div>
+          <p><b>${idx + 1}.</b> ${item.question}</p>
+          <p class="sim-answer text-xs text-slate-600 mt-0.5 ${answersHidden ? 'hidden hidden-print' : ''}">Ans：${item.answer}</p>
+        </div>
+      `).join('');
+
+      const hasDiag = Boolean(rec.svg && rec.svg.trim());
+
+      return `
+        <div>
+          <div class="sheet-main-title">數學必考難題整理</div>
+          <div class="grid grid-cols-12 gap-3 mb-2.5 items-start">
+            <div class="col-span-7 flex items-start gap-2">
+              <span class="field-box">範圍:</span>
+              <span class="field-value flex-1">${rec.scope}</span>
+            </div>
+            <div class="col-span-5 flex items-start gap-2">
+              <span class="field-box">知識點:</span>
+              <span class="field-value flex-1">${rec.topic}</span>
+            </div>
+          </div>
+          <div class="field-row">
+            <span class="field-box">出處:</span>
+            <span class="field-value flex-1">${rec.source}</span>
+          </div>
+          <div class="field-row">
+            <span class="field-box">題目:</span>
+            <div class="field-value flex-1">${rec.question}</div>
+          </div>
+          <div class="field-row" style="margin-bottom: 4px;">
+            <span class="field-box">解法:</span>
+          </div>
+          <div class="solution-area ${hasDiag ? '' : 'no-diagram'}">
+            <div class="solution-text">${stepsHtml}</div>
+            ${hasDiag ? `<div class="diagram-box"><div class="w-full">${rec.svg}</div></div>` : ''}
+          </div>
+          <div class="field-row" style="margin-bottom: 4px;">
+            <span class="field-box">例題:</span>
+          </div>
+          <div class="example-area space-y-2.5">${simHtml}</div>
+        </div>
+        <div class="sheet-footer">
+          <div>Alibuda School 著作權所有‧翻印必究</div>
+          <div>Ocean Hsieh 編製</div>
+        </div>
+      `;
+    }
+
     function applyRecordToHandout(rec) {
       currentLoadedId = rec.id;
       document.getElementById('docScope').textContent = rec.scope;
@@ -789,13 +1043,24 @@
         `<p class="font-bold text-right pt-1">Ans: ${rec.answer}$_\\#$</p>`;
       document.getElementById('docSolution').innerHTML = stepsHtml;
 
+      const solArea = document.getElementById('solutionArea');
+      const diagWrap = document.getElementById('diagramWrapper');
       const diagContainer = document.getElementById('docDiagram');
-      diagContainer.innerHTML = rec.svg || `<div class="text-xs text-slate-400 py-6 text-center">（此題尚無示意圖，可點上方「重畫示意圖」生成）</div>`;
+
+      if (rec.svg && rec.svg.trim()) {
+        solArea.classList.remove('no-diagram');
+        diagWrap.classList.remove('hidden');
+        diagContainer.innerHTML = rec.svg;
+      } else {
+        solArea.classList.add('no-diagram');
+        diagWrap.classList.add('hidden');
+        diagContainer.innerHTML = '';
+      }
 
       const simHtml = rec.similar.map((item, idx) => `
         <div>
-          <p><span class="font-bold">例題 ${idx + 1}：</span>${item.question}</p>
-          <p class="sim-answer text-xs text-slate-600 mt-0.5 ${answersHidden ? 'hidden hidden-print' : ''}">參考答案：${item.answer}</p>
+          <p><b>${idx + 1}.</b> ${item.question}</p>
+          <p class="sim-answer text-xs text-slate-600 mt-0.5 ${answersHidden ? 'hidden hidden-print' : ''}">Ans：${item.answer}</p>
         </div>
       `).join('');
       document.getElementById('docSimilar').innerHTML = simHtml;
@@ -818,15 +1083,27 @@
       }
     }
 
-    function renderHistory() {
+    function getFilteredRecords() {
       const filter = document.getElementById('filterScope').value;
+      const kw = (document.getElementById('searchKeyword').value || '').trim().toLowerCase();
+      return records.filter(r => {
+        const matchScope = filter === 'ALL' || r.scope === filter;
+        const matchKw = !kw ||
+          (r.topic || '').toLowerCase().includes(kw) ||
+          (r.question || '').toLowerCase().includes(kw) ||
+          (r.scope || '').toLowerCase().includes(kw);
+        return matchScope && matchKw;
+      });
+    }
+
+    function renderHistory() {
       const listEl = document.getElementById('historyList');
-      const filtered = filter === 'ALL' ? records : records.filter(r => r.scope === filter);
+      const filtered = getFilteredRecords();
 
       document.getElementById('recordCount').textContent = filtered.length;
 
       if (filtered.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">目前尚無必考難題紀錄，快拍照上傳第一題吧！</p>';
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">目前尚無符合條件的必考難題紀錄。</p>';
         return;
       }
 
@@ -867,12 +1144,44 @@
       renderHistory();
     }
 
-    function downloadPDF() {
+    // 一鍵下載目前預覽頁 PDF
+    function downloadSinglePDF() {
       const scope = document.getElementById('docScope').textContent.trim();
       const topic = document.getElementById('docTopic').textContent.trim();
       const oldTitle = document.title;
-      document.title = `${scope}_${topic}_必考難題整理`;
+      document.title = `${scope}_${topic}_數學必考難題整理`;
       window.print();
+      document.title = oldTitle;
+    }
+
+    // 依目前篩選範圍，一鍵合併匯出多頁總複習 PDF
+    async function printBatchByScope() {
+      const filtered = getFilteredRecords();
+      if (filtered.length === 0) {
+        alert('目前篩選條件下沒有可匯出的題目！');
+        return;
+      }
+
+      const batchBox = document.getElementById('batchPrintContainer');
+      batchBox.innerHTML = filtered.map(rec => `
+        <div class="handout-paper">${buildHandoutInnerHtml(rec)}</div>
+      `).join('');
+
+      if (window.MathJax) {
+        await MathJax.typesetPromise([batchBox]);
+      }
+
+      const scopeName = document.getElementById('filterScope').value === 'ALL'
+        ? '全部範圍'
+        : document.getElementById('filterScope').value;
+      const oldTitle = document.title;
+      document.title = `${scopeName}_數學必考難題總整理(${filtered.length}題)`;
+      document.body.classList.add('batch-printing');
+
+      window.print();
+
+      document.body.classList.remove('batch-printing');
+      batchBox.innerHTML = '';
       document.title = oldTitle;
     }
 
@@ -884,6 +1193,36 @@
       a.download = `Alibuda_數學必考難題庫_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('JSON 格式不符');
+          const existingIds = new Set(records.map(r => r.id));
+          const merged = [...records];
+          let added = 0;
+          imported.forEach(item => {
+            if (item && item.id && !existingIds.has(item.id)) {
+              merged.push(item);
+              added++;
+            }
+          });
+          records = merged;
+          localStorage.setItem('alibuda_math_hard_records', JSON.stringify(records));
+          updateScopeDropdowns();
+          renderHistory();
+          alert(`成功匯入 ${added} 筆新題目！`);
+        } catch (err) {
+          alert(`匯入失敗：${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
   </script>
 </body>
